@@ -39,6 +39,11 @@
 
 #include <DesktopServices.h>
 #include <QGraphicsOpacityEffect>
+#include <QColorDialog>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QComboBox>
+#include <QPushButton>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -50,6 +55,42 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     : QWidget(parent), m_ui(new Ui::AppearanceWidget), m_themesOnly(themesOnly)
 {
     m_ui->setupUi(this);
+
+    // Mrism3 Material 3 appearance controls. Keep the existing Prism page layout intact.
+    auto* material3Box = new QGroupBox(tr("Mrism3 — Material 3"), this);
+    auto* material3Form = new QFormLayout(material3Box);
+    auto* colorSchemeBox = new QComboBox(material3Box);
+    colorSchemeBox->addItem(tr("Dark"), QStringLiteral("dark"));
+    colorSchemeBox->addItem(tr("Light"), QStringLiteral("light"));
+    auto* accentColorButton = new QPushButton(tr("Choose accent color…"), material3Box);
+    material3Form->addRow(tr("Color scheme:"), colorSchemeBox);
+    material3Form->addRow(tr("Accent color:"), accentColorButton);
+    layout()->insertWidget(0, material3Box);
+
+    auto* material3Settings = APPLICATION->settings();
+    material3Settings->getOrRegisterSetting("Material3ColorScheme", QStringLiteral("dark"));
+    material3Settings->getOrRegisterSetting("Material3AccentColor", QStringLiteral("#6750A4"));
+    const QString savedScheme = material3Settings->get("Material3ColorScheme").toString();
+    colorSchemeBox->setCurrentIndex(colorSchemeBox->findData(savedScheme));
+    QString accentColor = material3Settings->get("Material3AccentColor").toString();
+    accentColorButton->setText(accentColor);
+    accentColorButton->setStyleSheet(QString("background-color: %1;").arg(accentColor));
+
+    connect(colorSchemeBox, &QComboBox::currentIndexChanged, this, [material3Settings](int index) {
+        material3Settings->set("Material3ColorScheme", index == 1 ? QStringLiteral("light") : QStringLiteral("dark"));
+        APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    });
+    connect(accentColorButton, &QPushButton::clicked, this, [this, material3Settings, accentColorButton] {
+        const QColor current(material3Settings->get("Material3AccentColor").toString());
+        const QColor selected = QColorDialog::getColor(current, this, tr("Choose Material 3 accent color"));
+        if (!selected.isValid())
+            return;
+        const QString value = selected.name(QColor::HexRgb);
+        material3Settings->set("Material3AccentColor", value);
+        accentColorButton->setText(value);
+        accentColorButton->setStyleSheet(QString("background-color: %1;").arg(value));
+        APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    });
 
     connect(m_ui->enableCatCheckBox, &QCheckBox::toggled, m_ui->catSettingsBox, &QWidget::setEnabled);
 

@@ -2,6 +2,27 @@
 #include "Material3Theme.h"
 
 #include <QObject>
+#include <QColor>
+
+#include "Application.h"
+#include "settings/SettingsObject.h"
+
+namespace {
+QColor accentColor()
+{
+    auto* settings = APPLICATION->settings();
+    settings->getOrRegisterSetting("Material3AccentColor", QStringLiteral("#6750A4"));
+    const QColor configured(settings->get("Material3AccentColor").toString());
+    return configured.isValid() ? configured : QColor(QStringLiteral("#6750A4"));
+}
+
+bool darkMode()
+{
+    auto* settings = APPLICATION->settings();
+    settings->getOrRegisterSetting("Material3ColorScheme", QStringLiteral("dark"));
+    return settings->get("Material3ColorScheme").toString() != QLatin1String("light");
+}
+}
 
 QString Material3Theme::id()
 {
@@ -25,31 +46,32 @@ bool Material3Theme::hasStyleSheet()
 
 QPalette Material3Theme::colorScheme()
 {
-    QPalette palette;
-    const QColor window("#141218");
-    const QColor surface("#1D1B20");
-    const QColor surfaceContainer("#211F26");
-    const QColor text("#E6E0E9");
-    const QColor primary("#D0BCFF");
-    const QColor outline("#49454F");
+    const bool dark = darkMode();
+    const QColor primary = accentColor();
+    const QColor window = dark ? QColor("#141218") : QColor("#FFFBFE");
+    const QColor surface = dark ? QColor("#1D1B20") : QColor("#FFFFFF");
+    const QColor container = dark ? QColor("#211F26") : QColor("#F3EDF7");
+    const QColor foreground = dark ? QColor("#E6E0E9") : QColor("#1D1B20");
+    const QColor onPrimary = primary.lightness() > 150 ? QColor("#1D1B20") : QColor("#FFFFFF");
 
+    QPalette palette;
     palette.setColor(QPalette::Window, window);
-    palette.setColor(QPalette::WindowText, text);
+    palette.setColor(QPalette::WindowText, foreground);
     palette.setColor(QPalette::Base, surface);
-    palette.setColor(QPalette::AlternateBase, surfaceContainer);
-    palette.setColor(QPalette::ToolTipBase, surfaceContainer);
-    palette.setColor(QPalette::ToolTipText, text);
-    palette.setColor(QPalette::Text, text);
-    palette.setColor(QPalette::Button, surfaceContainer);
-    palette.setColor(QPalette::ButtonText, text);
-    palette.setColor(QPalette::BrightText, QColor("#F2B8B5"));
+    palette.setColor(QPalette::AlternateBase, container);
+    palette.setColor(QPalette::ToolTipBase, container);
+    palette.setColor(QPalette::ToolTipText, foreground);
+    palette.setColor(QPalette::Text, foreground);
+    palette.setColor(QPalette::Button, container);
+    palette.setColor(QPalette::ButtonText, foreground);
+    palette.setColor(QPalette::BrightText, QColor("#CF6679"));
     palette.setColor(QPalette::Link, primary);
     palette.setColor(QPalette::Highlight, primary);
-    palette.setColor(QPalette::HighlightedText, QColor("#381E72"));
-    palette.setColor(QPalette::PlaceholderText, QColor("#938F99"));
-    palette.setColor(QPalette::Mid, outline);
+    palette.setColor(QPalette::HighlightedText, onPrimary);
+    palette.setColor(QPalette::PlaceholderText, dark ? QColor("#938F99") : QColor("#79747E"));
+    palette.setColor(QPalette::Mid, dark ? QColor("#49454F") : QColor("#CAC4D0"));
     palette.setColor(QPalette::Dark, window);
-    palette.setColor(QPalette::Light, QColor("#36343A"));
+    palette.setColor(QPalette::Light, container);
     return fadeInactive(palette, fadeAmount(), fadeColor());
 }
 
@@ -60,119 +82,47 @@ double Material3Theme::fadeAmount()
 
 QColor Material3Theme::fadeColor()
 {
-    return QColor("#141218");
+    return darkMode() ? QColor("#141218") : QColor("#FFFBFE");
 }
 
 QString Material3Theme::appStyleSheet()
 {
-    return QStringLiteral(R"(
-        QWidget {
-            color: #E6E0E9;
-            selection-background-color: #D0BCFF;
-            selection-color: #381E72;
-        }
-        QMainWindow, QDialog {
-            background-color: #141218;
-        }
-        QMenuBar, QMenu {
-            background-color: #1D1B20;
-            color: #E6E0E9;
-            border: 1px solid #49454F;
-            padding: 4px;
-        }
-        QMenu::item {
-            padding: 7px 28px;
-            border-radius: 8px;
-        }
-        QMenu::item:selected {
-            background-color: #36313F;
-        }
-        QToolBar {
-            background-color: #1D1B20;
-            border: none;
-            spacing: 6px;
-            padding: 6px;
-        }
+    const bool dark = darkMode();
+    const QColor primary = accentColor();
+    const QColor surface = dark ? QColor("#141218") : QColor("#FFFBFE");
+    const QColor container = dark ? QColor("#211F26") : QColor("#F3EDF7");
+    const QColor foreground = dark ? QColor("#E6E0E9") : QColor("#1D1B20");
+    const QColor outline = dark ? QColor("#49454F") : QColor("#79747E");
+    const QColor onPrimary = primary.lightness() > 150 ? QColor("#1D1B20") : QColor("#FFFFFF");
+
+    return QString(R"(
+        QWidget { color: %1; selection-background-color: %2; selection-color: %3; }
+        QMainWindow, QDialog { background-color: %4; }
+        QMenuBar, QMenu { background-color: %5; color: %1; border: 1px solid %6; padding: 4px; }
+        QMenu::item { padding: 7px 28px; border-radius: 8px; }
+        QMenu::item:selected { background-color: %7; }
+        QToolBar { background-color: %5; border: none; spacing: 6px; padding: 6px; }
         QToolButton, QPushButton {
-            background-color: #36343A;
-            color: #E6E0E9;
-            border: 1px solid transparent;
-            border-radius: 18px;
-            padding: 7px 14px;
-            min-height: 20px;
+            background-color: %5; color: %1; border: 1px solid %6;
+            border-radius: 18px; padding: 7px 14px; min-height: 20px;
         }
-        QToolButton:hover, QPushButton:hover {
-            background-color: #49454F;
+        QToolButton:hover, QPushButton:hover { border-color: %2; }
+        QToolButton:pressed, QPushButton:pressed { background-color: %2; color: %3; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit,
+        QTextEdit, QPlainTextEdit {
+            background-color: %5; color: %1; border: 1px solid %6;
+            border-radius: 10px; padding: 7px 9px;
         }
-        QToolButton:pressed, QPushButton:pressed {
-            background-color: #625B71;
-        }
-        QToolButton:checked, QPushButton:checked {
-            background-color: #4F4565;
-            color: #EADDFF;
-        }
-        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit,
-        QTimeEdit, QTextEdit, QPlainTextEdit {
-            background-color: #211F26;
-            color: #E6E0E9;
-            border: 1px solid #49454F;
-            border-radius: 10px;
-            padding: 7px 9px;
-        }
-        QLineEdit:focus, QComboBox:focus, QSpinBox:focus,
-        QDoubleSpinBox:focus, QTextEdit:focus, QPlainTextEdit:focus {
-            border: 2px solid #D0BCFF;
-            padding: 6px 8px;
-        }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+        QTextEdit:focus, QPlainTextEdit:focus { border: 2px solid %2; }
         QAbstractItemView {
-            background-color: #1D1B20;
-            alternate-background-color: #211F26;
-            color: #E6E0E9;
-            selection-background-color: #4F4565;
-            selection-color: #EADDFF;
-            border: 1px solid #49454F;
-            outline: 0;
+            background-color: %4; alternate-background-color: %5; color: %1;
+            selection-background-color: %7; selection-color: %1; border: 1px solid %6;
         }
-        QHeaderView::section {
-            background-color: #211F26;
-            color: #CAC4D0;
-            border: none;
-            padding: 7px;
-        }
-        QGroupBox {
-            border: 1px solid #49454F;
-            border-radius: 12px;
-            margin-top: 12px;
-            padding: 10px;
-        }
-        QGroupBox::title {
-            subcontrol-origin: margin;
-            left: 12px;
-            padding: 0 5px;
-        }
-        QStatusBar {
-            background-color: #1D1B20;
-            border-top: 1px solid #36343A;
-        }
-        QScrollBar:vertical {
-            background: transparent;
-            width: 10px;
-            margin: 2px;
-        }
-        QScrollBar::handle:vertical {
-            background: #49454F;
-            border-radius: 5px;
-            min-height: 28px;
-        }
-        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-            height: 0;
-        }
-        QToolTip {
-            background-color: #36343A;
-            color: #E6E0E9;
-            border: 1px solid #625B71;
-            border-radius: 8px;
-            padding: 5px 8px;
-        }
-    )");
+        QHeaderView::section { background-color: %5; color: %1; border: none; padding: 7px; }
+        QGroupBox { border: 1px solid %6; border-radius: 12px; margin-top: 12px; padding: 10px; }
+        QStatusBar { background-color: %5; border-top: 1px solid %6; }
+        QToolTip { background-color: %5; color: %1; border: 1px solid %6; padding: 5px 8px; }
+    )").arg(foreground.name(), primary.name(), onPrimary.name(), surface.name(),
+            container.name(), outline.name(), primary.darker(125).name());
 }

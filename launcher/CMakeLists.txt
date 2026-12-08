@@ -848,6 +848,8 @@ SET(LAUNCHER_SOURCES
     ui/themes/FusionTheme.h
     ui/themes/BrightTheme.cpp
     ui/themes/BrightTheme.h
+    ui/themes/Material3Theme.cpp
+    ui/themes/Material3Theme.h
     ui/themes/CustomTheme.cpp
     ui/themes/CustomTheme.h
     ui/themes/DarkTheme.cpp

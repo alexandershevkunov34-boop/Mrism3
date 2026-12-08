@@ -3,11 +3,54 @@
 
 #include <QObject>
 #include <QColor>
+#include <QApplication>
+#include <QDialog>
+#include <QEvent>
+#include <QGraphicsOpacityEffect>
+#include <QPointer>
+#include <QPropertyAnimation>
+#include <QEasingCurve>
 
 #include "Application.h"
 #include "settings/SettingsObject.h"
 
 namespace {
+class Material3DialogAnimationFilter final : public QObject {
+   public:
+    using QObject::QObject;
+
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (event->type() != QEvent::Show)
+            return QObject::eventFilter(watched, event);
+
+        auto* dialog = qobject_cast<QDialog*>(watched);
+        if (!dialog || dialog->graphicsEffect())
+            return QObject::eventFilter(watched, event);
+
+        auto* settings = APPLICATION->settings();
+        settings->getOrRegisterSetting("Material3AnimationsEnabled", true);
+        settings->getOrRegisterSetting("Material3AnimationDuration", 180);
+        if (!settings->get("Material3AnimationsEnabled").toBool())
+            return QObject::eventFilter(watched, event);
+
+        const int duration = settings->get("Material3AnimationDuration").toInt();
+        if (duration <= 0)
+            return QObject::eventFilter(watched, event);
+
+        auto* effect = new QGraphicsOpacityEffect(dialog);
+        dialog->setGraphicsEffect(effect);
+        auto* animation = new QPropertyAnimation(effect, "opacity", dialog);
+        animation->setDuration(duration);
+        animation->setStartValue(0.0);
+        animation->setEndValue(1.0);
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+        animation->start(QAbstractAnimation::DeleteWhenStopped);
+        return QObject::eventFilter(watched, event);
+    }
+};
+
 QColor accentColor()
 {
     auto* settings = APPLICATION->settings();
@@ -22,6 +65,17 @@ bool darkMode()
     settings->getOrRegisterSetting("Material3ColorScheme", QStringLiteral("dark"));
     return settings->get("Material3ColorScheme").toString() != QLatin1String("light");
 }
+}
+
+void Material3Theme::apply(bool initial)
+{
+    ITheme::apply(initial);
+
+    static QPointer<Material3DialogAnimationFilter> animationFilter;
+    if (!animationFilter && qApp) {
+        animationFilter = new Material3DialogAnimationFilter(qApp);
+        qApp->installEventFilter(animationFilter);
+    }
 }
 
 QString Material3Theme::id()

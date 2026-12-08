@@ -30,6 +30,7 @@
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
 #include "ui/themes/DarkTheme.h"
+#include "ui/themes/Material3Theme.h"
 #include "ui/themes/SystemTheme.h"
 
 #include "Application.h"
@@ -141,52 +142,9 @@ void ThemeManager::initializeIcons()
 
 void ThemeManager::initializeWidgets()
 {
-    themeDebugLog() << "<> Initializing Widget Themes";
-    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<SystemTheme>(m_defaultStyle, m_defaultPalette, true));
-    auto darkThemeId = addTheme(std::make_unique<DarkTheme>());
-    themeDebugLog() << "Loading Built-in Theme:" << darkThemeId;
-    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<BrightTheme>());
-
-    themeDebugLog() << "<> Initializing System Widget Themes";
-    QStringList styles = QStyleFactory::keys();
-    for (auto& st : styles) {
-#ifdef Q_OS_WINDOWS
-        if (QSysInfo::productVersion() != "11" && st == "windows11") {
-            continue;
-        }
-#endif
-        themeDebugLog() << "Loading System Theme:" << addTheme(std::make_unique<SystemTheme>(st, m_defaultPalette, false));
-    }
-
-    // TODO: need some way to differentiate same name themes in different subdirectories
-    //  (maybe smaller grey text next to theme name in dropdown?)
-
-    if (!m_applicationThemeFolder.mkpath(".")) {
-        themeWarningLog() << "Couldn't create theme folder";
-    }
-    themeDebugLog() << "Theme Folder Path:" << m_applicationThemeFolder.absolutePath();
-
-    for (const auto& directoryEntry :
-         QDirListing(m_applicationThemeFolder.path(), QDirListing::IteratorFlag::DirsOnly | QDirListing::IteratorFlag::ResolveSymlinks)) {
-        QDir dir(directoryEntry.filePath());
-        QFileInfo themeJson(dir.absoluteFilePath("theme.json"));
-        if (themeJson.exists()) {
-            // Load "theme.json" based themes
-            themeDebugLog() << "Loading JSON Theme from:" << themeJson.absoluteFilePath();
-            addTheme(std::make_unique<CustomTheme>(getTheme(darkThemeId), themeJson, true));
-        } else {
-            // Load pure QSS Themes
-            for (const auto& stylesheetEntry :
-                 QDirListing(dir.absoluteFilePath(""), { "*.qss", "*.css" },
-                             QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks)) {
-                QFile customThemeFile(stylesheetEntry.absoluteFilePath());
-                QFileInfo customThemeFileInfo(customThemeFile);
-                themeDebugLog() << "Loading QSS Theme from:" << customThemeFileInfo.absoluteFilePath();
-                addTheme(std::make_unique<CustomTheme>(getTheme(darkThemeId), customThemeFileInfo, false));
-            }
-        }
-    }
-
+    themeDebugLog() << "<> Initializing Mrism3 Material 3 theme";
+    addTheme(std::make_unique<Material3Theme>());
+    themeDebugLog() << "Loaded built-in theme: material3";
     themeDebugLog() << "<> Widget themes initialized.";
 }
 
@@ -279,15 +237,11 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
 
 void ThemeManager::applyCurrentlySelectedTheme(bool initial)
 {
-    auto* settings = APPLICATION->settings();
-    setIconTheme(settings->get("IconTheme").toString());
-    themeDebugLog() << "<> Icon theme set.";
-    auto applicationTheme = settings->get("ApplicationTheme").toString();
-    if (applicationTheme == "") {
-        applicationTheme = m_defaultStyle;
-    }
-    setApplicationTheme(applicationTheme, initial);
-    themeDebugLog() << "<> Application theme set.";
+    // Mrism3 intentionally exposes one application theme: Material 3.
+    // User-installed QSS/JSON themes and platform themes are not loaded.
+    setIconTheme(APPLICATION->settings()->get("IconTheme").toString());
+    setApplicationTheme(QStringLiteral("material3"), initial);
+    themeDebugLog() << "<> Mrism3 Material 3 theme set.";
 }
 
 QString ThemeManager::getCatPack(const QString& catName)

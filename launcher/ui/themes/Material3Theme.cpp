@@ -26,7 +26,11 @@ class Material3DialogAnimationFilter final : public QObject {
             return QObject::eventFilter(watched, event);
 
         auto* dialog = qobject_cast<QDialog*>(watched);
-        if (!dialog || dialog->graphicsEffect())
+        if (!dialog)
+            return QObject::eventFilter(watched, event);
+
+        const bool hasMrism3Effect = dialog->property("_mrism3AnimationEffect").toBool();
+        if (dialog->graphicsEffect() && !hasMrism3Effect)
             return QObject::eventFilter(watched, event);
 
         auto* settings = APPLICATION->settings();
@@ -39,9 +43,17 @@ class Material3DialogAnimationFilter final : public QObject {
         if (duration <= 0)
             return QObject::eventFilter(watched, event);
 
-        auto* effect = new QGraphicsOpacityEffect(dialog);
-        dialog->setGraphicsEffect(effect);
+        auto* effect = qobject_cast<QGraphicsOpacityEffect*>(dialog->graphicsEffect());
+        if (!effect) {
+            effect = new QGraphicsOpacityEffect(dialog);
+            dialog->setGraphicsEffect(effect);
+            dialog->setProperty("_mrism3AnimationEffect", true);
+        }
+        if (auto* previous = dialog->findChild<QPropertyAnimation*>(QStringLiteral("_mrism3DialogAnimation")))
+            previous->stop();
+        effect->setOpacity(0.0);
         auto* animation = new QPropertyAnimation(effect, "opacity", dialog);
+        animation->setObjectName(QStringLiteral("_mrism3DialogAnimation"));
         animation->setDuration(duration);
         animation->setStartValue(0.0);
         animation->setEndValue(1.0);

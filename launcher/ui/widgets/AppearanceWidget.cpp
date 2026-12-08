@@ -66,15 +66,15 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     colorSchemeBox->addItem(tr("Dark"), QStringLiteral("dark"));
     colorSchemeBox->addItem(tr("Light"), QStringLiteral("light"));
     auto* accentColorButton = new QPushButton(tr("Choose accent color…"), material3Box);
-    auto* animationsEnabled = new QCheckBox(tr("Animate appearance preview"), material3Box);
+    auto* animationsEnabled = new QCheckBox(tr("Enable interface animations"), material3Box);
     auto* animationDuration = new QSpinBox(material3Box);
     animationDuration->setRange(80, 1000);
     animationDuration->setSingleStep(20);
     animationDuration->setSuffix(tr(" ms"));
     material3Form->addRow(tr("Color scheme:"), colorSchemeBox);
     material3Form->addRow(tr("Accent color:"), accentColorButton);
-    material3Form->addRow(tr("Preview animation:"), animationsEnabled);
-    material3Form->addRow(tr("Preview transition duration:"), animationDuration);
+    material3Form->addRow(tr("Animations:"), animationsEnabled);
+    material3Form->addRow(tr("Animation duration:"), animationDuration);
     layout()->insertWidget(0, material3Box);
 
     auto* material3Settings = APPLICATION->settings();

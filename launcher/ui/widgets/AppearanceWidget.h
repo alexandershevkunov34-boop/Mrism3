@@ -26,6 +26,7 @@
 
 class QTextCharFormat;
 class SettingsObject;
+class QPropertyAnimation;
 
 namespace Ui {
 class AppearanceWidget;
@@ -56,5 +57,6 @@ class AppearanceWidget : public QWidget {
     Ui::AppearanceWidget* m_ui;
     bool m_themeSettingsLoaded = false;
     QTextCharFormat m_defaultFormat;
+    QPropertyAnimation* m_catPreviewAnimation = nullptr;
     bool m_themesOnly;
 };

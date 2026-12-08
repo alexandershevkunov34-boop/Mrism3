@@ -188,6 +188,44 @@ QString Material3Theme::appStyleSheet()
         QHeaderView::section { background-color: %5; color: %1; border: none; padding: 7px; }
         QGroupBox { border: 1px solid %6; border-radius: 12px; margin-top: 12px; padding: 10px; }
         QStatusBar { background-color: %5; border-top: 1px solid %6; }
+        QCheckBox, QRadioButton { spacing: 8px; }
+        QCheckBox::indicator, QRadioButton::indicator {
+            width: 18px; height: 18px; border: 2px solid %6; background-color: %5;
+        }
+        QCheckBox::indicator { border-radius: 5px; }
+        QRadioButton::indicator { border-radius: 10px; }
+        QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+            background-color: %2; border-color: %2;
+        }
+        QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+            border-color: %6; background-color: %4;
+        }
+        QSlider::groove:horizontal { height: 4px; background-color: %6; border-radius: 2px; }
+        QSlider::sub-page:horizontal { background-color: %2; border-radius: 2px; }
+        QSlider::handle:horizontal {
+            width: 18px; height: 18px; margin: -7px 0;
+            border-radius: 9px; background-color: %2; border: 2px solid %4;
+        }
+        QProgressBar {
+            background-color: %5; color: %1; border: none; border-radius: 7px;
+            text-align: center; min-height: 12px;
+        }
+        QProgressBar::chunk { background-color: %2; border-radius: 7px; }
+        QTabWidget::pane { border: 1px solid %6; border-radius: 10px; padding: 4px; }
+        QTabBar::tab {
+            background-color: transparent; color: %1; padding: 8px 14px;
+            margin: 2px; border-bottom: 2px solid transparent;
+        }
+        QTabBar::tab:selected { color: %2; border-bottom-color: %2; }
+        QTabBar::tab:hover { background-color: %5; border-radius: 8px; }
+        QScrollBar:vertical { width: 10px; background: transparent; margin: 2px; }
+        QScrollBar:horizontal { height: 10px; background: transparent; margin: 2px; }
+        QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+            background-color: %6; border-radius: 5px; min-height: 28px; min-width: 28px;
+        }
+        QScrollBar::handle:hover { background-color: %2; }
+        QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+        QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
         QToolTip { background-color: %5; color: %1; border: 1px solid %6; padding: 5px 8px; }
     )").arg(foreground.name(), primary.name(), onPrimary.name(), surface.name(),
             container.name(), outline.name(), primary.darker(125).name());

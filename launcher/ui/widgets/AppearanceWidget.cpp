@@ -379,5 +379,6 @@ void AppearanceWidget::updateCatPreview()
     m_catPreviewAnimation->setDuration(duration);
     m_catPreviewAnimation->setStartValue(effect->opacity());
     m_catPreviewAnimation->setEndValue(targetOpacity);
+    connect(m_catPreviewAnimation, &QAbstractAnimation::finished, this, [this] { m_catPreviewAnimation = nullptr; });
     m_catPreviewAnimation->start(QAbstractAnimation::DeleteWhenStopped);
 }

@@ -47,6 +47,7 @@
 #include <QGroupBox>
 #include <QComboBox>
 #include <QPushButton>
+#include <QVBoxLayout>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -75,7 +76,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     material3Form->addRow(tr("Accent color:"), accentColorButton);
     material3Form->addRow(tr("Animations:"), animationsEnabled);
     material3Form->addRow(tr("Animation duration:"), animationDuration);
-    layout()->insertWidget(0, material3Box);
+    static_cast<QVBoxLayout*>(layout())->insertWidget(0, material3Box);
 
     auto* material3Settings = APPLICATION->settings();
     material3Settings->getOrRegisterSetting("Material3ColorScheme", QStringLiteral("dark"));

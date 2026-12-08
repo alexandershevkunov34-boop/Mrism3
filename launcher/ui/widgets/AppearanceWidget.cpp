@@ -39,6 +39,9 @@
 
 #include <DesktopServices.h>
 #include <QGraphicsOpacityEffect>
+#include <QPropertyAnimation>
+#include <QCheckBox>
+#include <QSpinBox>
 #include <QColorDialog>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -63,19 +66,38 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     colorSchemeBox->addItem(tr("Dark"), QStringLiteral("dark"));
     colorSchemeBox->addItem(tr("Light"), QStringLiteral("light"));
     auto* accentColorButton = new QPushButton(tr("Choose accent color…"), material3Box);
+    auto* animationsEnabled = new QCheckBox(tr("Enable interface animations"), material3Box);
+    auto* animationDuration = new QSpinBox(material3Box);
+    animationDuration->setRange(80, 1000);
+    animationDuration->setSingleStep(20);
+    animationDuration->setSuffix(tr(" ms"));
     material3Form->addRow(tr("Color scheme:"), colorSchemeBox);
     material3Form->addRow(tr("Accent color:"), accentColorButton);
+    material3Form->addRow(tr("Animations:"), animationsEnabled);
+    material3Form->addRow(tr("Animation speed:"), animationDuration);
     layout()->insertWidget(0, material3Box);
 
     auto* material3Settings = APPLICATION->settings();
     material3Settings->getOrRegisterSetting("Material3ColorScheme", QStringLiteral("dark"));
     material3Settings->getOrRegisterSetting("Material3AccentColor", QStringLiteral("#6750A4"));
+    material3Settings->getOrRegisterSetting("Material3AnimationsEnabled", true);
+    material3Settings->getOrRegisterSetting("Material3AnimationDuration", 180);
     const QString savedScheme = material3Settings->get("Material3ColorScheme").toString();
     colorSchemeBox->setCurrentIndex(colorSchemeBox->findData(savedScheme));
     QString accentColor = material3Settings->get("Material3AccentColor").toString();
     accentColorButton->setText(accentColor);
     accentColorButton->setStyleSheet(QString("background-color: %1;").arg(accentColor));
+    animationsEnabled->setChecked(material3Settings->get("Material3AnimationsEnabled").toBool());
+    animationDuration->setValue(material3Settings->get("Material3AnimationDuration").toInt());
+    animationDuration->setEnabled(animationsEnabled->isChecked());
 
+    connect(animationsEnabled, &QCheckBox::toggled, this, [material3Settings, animationDuration](bool enabled) {
+        material3Settings->set("Material3AnimationsEnabled", enabled);
+        animationDuration->setEnabled(enabled);
+    });
+    connect(animationDuration, &QSpinBox::valueChanged, this, [material3Settings](int duration) {
+        material3Settings->set("Material3AnimationDuration", duration);
+    });
     connect(colorSchemeBox, &QComboBox::currentIndexChanged, this, [material3Settings](int index) {
         material3Settings->set("Material3ColorScheme", index == 1 ? QStringLiteral("light") : QStringLiteral("dark"));
         APPLICATION->themeManager()->applyCurrentlySelectedTheme();
@@ -334,6 +356,28 @@ void AppearanceWidget::updateCatPreview()
     m_ui->catPreview->setIcon(catPackIcon);
 
     auto effect = dynamic_cast<QGraphicsOpacityEffect*>(m_ui->catPreview->graphicsEffect());
-    if (effect)
-        effect->setOpacity(m_ui->catOpacitySlider->value() / 100.0);
+    if (!effect)
+        return;
+
+    const qreal targetOpacity = m_ui->catOpacitySlider->value() / 100.0;
+    SettingsObject* settings = APPLICATION->settings();
+    const bool animationsEnabled = settings->get("Material3AnimationsEnabled").toBool();
+    const int duration = settings->get("Material3AnimationDuration").toInt();
+
+    if (m_catPreviewAnimation) {
+        m_catPreviewAnimation->stop();
+        m_catPreviewAnimation->deleteLater();
+        m_catPreviewAnimation = nullptr;
+    }
+
+    if (!animationsEnabled || duration <= 0) {
+        effect->setOpacity(targetOpacity);
+        return;
+    }
+
+    m_catPreviewAnimation = new QPropertyAnimation(effect, "opacity", this);
+    m_catPreviewAnimation->setDuration(duration);
+    m_catPreviewAnimation->setStartValue(effect->opacity());
+    m_catPreviewAnimation->setEndValue(targetOpacity);
+    m_catPreviewAnimation->start(QAbstractAnimation::DeleteWhenStopped);
 }
